@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Computer Explorer — Hardware Lab</title>
+<!-- Fonts load online when available; system fallbacks keep the app working offline -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================
+   3D Computer Explorer — dark hardware-lab theme
+   ========================================================== */
+:root{
+  --bg:#07090F;--panel:#0E1320;--card:#151D30;--line:rgba(148,163,184,.14);--text:#E2E8F0;--muted:#94A3B8;
+  --cyan:#00E5FF;--violet:#A855F7;--green:#10B981;--amber:#F59E0B;--red:#EF4444;
+  --ease:cubic-bezier(0.22,1,0.36,1);
+  --head:'Space Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}html,body{max-width:100%;overflow-x:hidden}
+body{font-family:var(--body);background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh;position:relative}
+/* faint circuit-dot grid + soft radial glows for depth */
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.22;
+  background-image:radial-gradient(rgba(0,229,255,.55) 1px,transparent 1px);background-size:28px 28px}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(700px 400px at 70% 8%,rgba(0,229,255,.10),transparent 70%),radial-gradient(600px 400px at 10% 60%,rgba(168,85,247,.10),transparent 70%)}
+header,main,footer{position:relative;z-index:1}
+h1,h2,h3,h4,.brand b,.cta,.sbtn,.tgl,.pill{font-family:var(--head)}
+a{color:inherit;text-decoration:none}[hidden]{display:none!important}
+.mono{font-family:var(--mono)}.muted{color:var(--muted);font-size:.9rem}
+.wrap{max-width:1240px;margin:0 auto;padding:0 22px}
+
+/* ----- navbar ----- */
+.navbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:12px 30px;background:rgba(7,9,15,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.mark{width:42px;height:42px;flex-shrink:0;animation:markPulse 2.6s ease-in-out infinite}
+@keyframes markPulse{50%{filter:drop-shadow(0 0 8px rgba(0,229,255,.9))}}
+.brand b{display:block;letter-spacing:1.4px;font-size:.95rem;line-height:1.1}.brand small{color:var(--cyan);font-size:.66rem}
+.nav-links{display:flex;gap:4px}
+.nav-links a{padding:9px 16px;border-radius:999px;font:600 .86rem var(--head);color:var(--muted);transition:all .3s var(--ease)}
+.nav-links a:hover{color:var(--text);background:rgba(255,255,255,.05)}
+.nav-links a.active{color:var(--cyan);background:rgba(0,229,255,.1);box-shadow:inset 0 0 0 1px rgba(0,229,255,.3)}
+.nav-right{display:flex;align-items:center;gap:8px}
+.tgl,.sbtn{cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 16px;border-radius:10px;font-size:.8rem;font-weight:600;transition:all .3s var(--ease)}
+.tgl:hover,.sbtn:hover{border-color:var(--cyan);color:var(--cyan)}
+.tgl[aria-pressed=true],.sbtn[aria-pressed=true]{background:rgba(0,229,255,.14);border-color:var(--cyan);color:var(--cyan)}
+.pill{padding:8px 16px;border-radius:999px;font-size:.8rem;font-weight:700;background:var(--cyan);color:#001018;transition:all .3s var(--ease);white-space:nowrap}
+.pill.on{background:rgba(16,185,129,.18);color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.menu-btn{display:none;width:44px;height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;cursor:pointer;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:0}
+.menu-btn span{width:20px;height:2px;background:var(--text);border-radius:2px;transition:.3s var(--ease)}
+.navbar.open .menu-btn span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.navbar.open .menu-btn span:nth-child(2){opacity:0}
+.navbar.open .menu-btn span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+
+/* ----- views ----- */
+.view{display:none;padding-bottom:60px}.view.active{display:block;animation:viewIn .5s var(--ease)}
+@keyframes viewIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.hero{padding:40px 0 20px}
+.badge-line{display:inline-block;font-size:.7rem;color:var(--cyan);border:1px solid rgba(0,229,255,.35);background:rgba(0,229,255,.08);padding:5px 14px;border-radius:999px;letter-spacing:.5px}
+.hero h1{font-size:2.5rem;line-height:1.15;margin:16px 0 10px;max-width:820px;letter-spacing:-.5px}
+.hero p,.lead{color:var(--muted);max-width:720px}
+.page-title{font-size:2rem;margin:40px 0 8px}.lead{margin-bottom:22px}
+.cta{border:none;cursor:pointer;background:var(--cyan);color:#001018;padding:11px 22px;border-radius:12px;font-weight:700;font-size:.88rem;transition:all .3s var(--ease)}
+.cta:hover{box-shadow:0 0 22px rgba(0,229,255,.5);transform:translateY(-1px)}.cta.full{width:100%;margin-top:16px}
+.sbtn.danger{border-color:rgba(239,68,68,.5);color:var(--red)}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.mt{margin-top:26px}
+
+/* ----- part chips ----- */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--muted);padding:8px 18px;border-radius:999px;font:600 .82rem var(--head);cursor:pointer;transition:all .3s var(--ease)}
+.chip:hover{color:var(--text);border-color:var(--cyan)}
+.chip.active{background:rgba(0,229,255,.14);color:var(--cyan);border-color:var(--cyan);box-shadow:0 0 16px rgba(0,229,255,.25)}
+
+/* ----- stage ----- */
+.lab-grid{display:grid;grid-template-columns:1.55fr 1fr;gap:22px;align-items:start}
+.stage-card{position:relative;background:linear-gradient(180deg,#0B1020,#080C16);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.stage{position:relative;height:min(64vh,580px);min-height:400px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage.drag{cursor:grabbing}.stage.pointer{cursor:pointer}
+.stage canvas{display:block;width:100%;height:100%}
+.stage-hud{position:absolute;left:14px;top:12px;font-size:.68rem;color:var(--muted);pointer-events:none;line-height:1.7}
+.stage-hud b{color:var(--cyan);font-weight:700}
+.tip{position:absolute;z-index:5;pointer-events:none;background:rgba(7,9,15,.92);border:1px solid var(--cyan);color:var(--text);padding:6px 12px;border-radius:10px;font-size:.74rem;box-shadow:0 0 16px rgba(0,229,255,.3);max-width:230px;transform:translate(14px,14px)}
+.tip b{color:var(--cyan);display:block;font-family:var(--head);font-size:.82rem}
+.stage-bar{display:flex;gap:8px;flex-wrap:wrap;padding:12px 14px;border-top:1px solid var(--line);background:rgba(14,19,32,.8)}
+
+/* CSS 3D fallback rig */
+.scene{position:absolute;inset:0;perspective:1500px;overflow:hidden}
+.rig{position:absolute;left:50%;top:54%;width:0;height:0;transform-style:preserve-3d}
+.cpart{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}
+.cbox{position:absolute;transform-style:preserve-3d}
+.cface{position:absolute;border:1px solid rgba(255,255,255,.09);transition:opacity .4s var(--ease),border-color .3s,box-shadow .3s}
+.cpart.sel .cface{border-color:var(--cyan);box-shadow:0 0 14px rgba(0,229,255,.55)}
+.cpart.hov .cface{border-color:rgba(0,229,255,.7)}
+.stage.xray .cface{opacity:.22;border-color:rgba(0,229,255,.5)}
+.stage.xray .cpart.sel .cface{opacity:.9}
+.ctrace{position:absolute;background:rgba(0,229,255,.25);transition:all .4s}
+.ctrace.glow{background:var(--cyan);box-shadow:0 0 14px var(--cyan)}
+.cfan{position:absolute;transform-style:preserve-3d}
+.cfan .ring{position:absolute;inset:0;border-radius:50%;background:#0b1220;border:3px solid #334155}
+.cfan .blades{position:absolute;inset:6%;transform:translateZ(1px);animation:spin 1s linear infinite}
+.cfan .blades i{position:absolute;left:50%;top:50%;width:46%;height:22%;margin-top:-11%;background:#94A3B8;border-radius:0 90% 90% 0;transform-origin:0 50%}
+.cfan .blades i:nth-child(1){transform:rotate(0)}.cfan .blades i:nth-child(2){transform:rotate(90deg)}.cfan .blades i:nth-child(3){transform:rotate(180deg)}.cfan .blades i:nth-child(4){transform:rotate(270deg)}
+@keyframes spin{to{transform:translateZ(1px) rotate(360deg)}}
+
+/* ----- inspector ----- */
+.inspector{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px;position:sticky;top:84px}
+.cat-badge{display:inline-block;font:600 .68rem var(--mono);padding:3px 12px;border-radius:999px;letter-spacing:.4px}
+.cat-compute{background:rgba(0,229,255,.12);color:var(--cyan)}.cat-memory{background:rgba(168,85,247,.15);color:var(--violet)}.cat-power{background:rgba(245,158,11,.15);color:var(--amber)}
+.inspector h2{font-size:1.5rem;margin:10px 0 6px}
+.inspector .sum{color:#CBD5E1;font-size:.94rem}
+.analogy{display:flex;gap:10px;align-items:center;margin:14px 0;background:rgba(168,85,247,.1);border:1px solid rgba(168,85,247,.3);border-radius:12px;padding:10px 14px;font-size:.88rem}
+.analogy b{color:var(--violet);font-family:var(--head)}
+.note{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);border-radius:12px;padding:10px 14px;font-size:.86rem;margin-bottom:14px;color:#FDE68A}
+.specs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.spec{background:var(--card);border-radius:10px;padding:8px 12px;border:1px solid var(--line)}
+.spec small{display:block;color:var(--muted);font-size:.68rem;text-transform:uppercase;letter-spacing:.5px}
+.spec span{font:600 .78rem var(--mono);color:var(--text)}
+.inspector h4{font-size:.9rem;margin:16px 0 6px;color:var(--cyan)}
+.steps{padding-left:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding-left:32px;margin-bottom:8px;font-size:.88rem;color:#CBD5E1}
+.steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:rgba(0,229,255,.14);color:var(--cyan);display:grid;place-items:center;font:700 .72rem var(--mono)}
+.nav-pn{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+
+/* ----- components ----- */
+.comp-tools{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:22px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pills button{border:1px solid var(--line);background:var(--card);color:var(--muted);padding:8px 18px;border-radius:999px;font:600 .82rem var(--head);cursor:pointer;transition:all .3s var(--ease)}
+.pills button:hover{border-color:var(--cyan);color:var(--text)}.pills button.active{background:rgba(0,229,255,.14);color:var(--cyan);border-color:var(--cyan)}
+.comp-tools input{width:300px;max-width:100%}
+input,select,textarea{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:12px;font:inherit;background:var(--card);color:var(--text);transition:border-color .2s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,229,255,.14)}
+label{display:block;font:600 .78rem var(--head);margin:14px 0 5px;color:var(--muted)}
+.comp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:18px}
+.ccard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;cursor:pointer;transition:all .35s var(--ease);display:flex;flex-direction:column}
+.ccard:hover{border-color:var(--cyan);transform:translateY(-3px);box-shadow:0 12px 30px -10px rgba(0,229,255,.3)}
+.cicon{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font:700 .9rem var(--mono);margin-bottom:12px;background:rgba(0,229,255,.12);color:var(--cyan)}
+.ccard.memory .cicon{background:rgba(168,85,247,.15);color:var(--violet)}.ccard.power .cicon{background:rgba(245,158,11,.15);color:var(--amber)}
+.ccard h3{font-size:1.1rem;margin-bottom:4px}.ccard p{color:var(--muted);font-size:.88rem;flex:1;margin:8px 0 14px}
+.ccard .go{color:var(--cyan);font:700 .8rem var(--head)}.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px}
+
+/* ----- data flow ----- */
+.flow-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}.flow-tools select{width:260px}
+.flow-card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:34px 24px 24px}
+.flow{position:relative;display:flex;justify-content:space-between;padding-bottom:42px}
+.flow::after{content:'';position:absolute;left:5%;right:5%;bottom:14px;height:4px;border-radius:4px;background:repeating-linear-gradient(90deg,rgba(168,85,247,.7) 0 14px,rgba(168,85,247,.15) 14px 28px);background-size:28px 4px;animation:bus 1s linear infinite}
+@keyframes bus{to{background-position:28px 0}}
+.fnode{position:relative;z-index:2;width:18%;text-align:center;cursor:pointer}
+.fnode .box{margin:0 auto 8px;width:76px;height:76px;border-radius:18px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font:700 1rem var(--mono);color:var(--muted);transition:all .4s var(--ease)}
+.fnode b{display:block;font:700 .9rem var(--head)}.fnode small{color:var(--muted);font-size:.72rem}
+.fnode.on .box{border-color:var(--cyan);color:var(--cyan);background:rgba(0,229,255,.12);box-shadow:0 0 28px rgba(0,229,255,.55);transform:scale(1.1)}
+.fnode.done .box{border-color:rgba(16,185,129,.6);color:var(--green)}
+.packet{position:absolute;bottom:6px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--cyan);box-shadow:0 0 22px 6px rgba(0,229,255,.7);transition:left .9s var(--ease);z-index:3;left:10%}
+.bus-label{text-align:center;font-size:.68rem;color:var(--violet);margin:6px 0 18px}
+.flow-info{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--cyan);border-radius:14px;padding:16px 20px;min-height:96px}
+.flow-info h4{font-size:1rem;margin-bottom:4px}.flow-info p{color:#CBD5E1;font-size:.92rem}.flow-info .go{margin-top:8px;display:inline-block}
+
+/* ----- admin / quiz ----- */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:26px}
+.panel h2{font-size:1.3rem;margin-bottom:4px}.panel h3{font-size:1.05rem}
+.row-between{display:flex;justify-content:space-between;align-items:center;gap:10px}.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.error{color:var(--red);font-size:.85rem;min-height:20px;margin-top:8px}
+.hint{margin-top:16px;border:1px dashed rgba(148,163,184,.3);border-radius:10px;padding:8px 12px;font-size:.74rem;color:var(--muted);text-align:center}.hint b{color:var(--cyan)}
+.cust{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:.88rem}
+.cust small{display:block;color:var(--muted)}
+.q-top{display:flex;justify-content:space-between;color:var(--muted);font:600 .78rem var(--mono);margin-bottom:12px}
+.clue{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--violet);border-radius:14px;padding:18px 20px;font:600 1.1rem var(--head);margin-bottom:16px}
+.qopts{display:flex;gap:8px;flex-wrap:wrap}
+.qopt{border:1px solid var(--line);background:var(--card);color:var(--text);padding:10px 16px;border-radius:12px;font:600 .84rem var(--head);cursor:pointer;transition:all .3s var(--ease)}
+.qopt:hover:not([disabled]){border-color:var(--cyan);color:var(--cyan)}
+.qopt.right{background:rgba(16,185,129,.18);border-color:var(--green);color:var(--green)}.qopt.wrong{background:rgba(239,68,68,.15);border-color:var(--red);color:var(--red)}
+.qfb{margin-top:14px;min-height:48px;font-size:.92rem;color:#CBD5E1}
+.score{font:800 2.6rem var(--mono);color:var(--cyan);text-align:center;margin:10px 0}
+
+/* ----- footer / toast ----- */
+footer{border-top:1px solid var(--line);background:rgba(14,19,32,.9)}
+.foot-grid{max-width:1240px;margin:0 auto;padding:44px 22px 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:30px}
+footer h4{margin-bottom:10px;color:var(--cyan)}footer p{font-size:.88rem;color:var(--muted)}footer a{display:block;padding:3px 0;color:var(--muted);font-size:.88rem;transition:color .2s}footer a:hover{color:var(--cyan)}
+.status{line-height:2;font-size:.76rem}.status i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:8px;box-shadow:0 0 8px var(--green)}
+.copy{text-align:center;padding:16px;border-top:1px solid var(--line);font-size:.8rem;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:var(--card);border:1px solid var(--cyan);color:var(--text);padding:12px 22px;border-radius:12px;font:600 .86rem var(--head);opacity:0;pointer-events:none;transition:all .4s var(--ease);z-index:200;max-width:calc(100vw - 24px);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ----- responsive ----- */
+@media(max-width:1180px){
+  .navbar{flex-wrap:wrap;padding:12px 18px;max-height:100vh;overflow-y:auto}
+  .brand{order:1}.menu-btn{display:flex;order:2}
+  .nav-links,.nav-right{display:none;width:100%}
+  .navbar.open .nav-links{display:flex;order:3;flex-direction:column;border-top:1px solid var(--line);padding-top:10px}
+  .navbar.open .nav-right{display:flex;order:4;flex-wrap:wrap;padding:10px 0 4px}
+  .nav-links a{padding:13px 16px;border-radius:12px}.nav-right .tgl,.nav-right .pill{flex:1 1 140px;text-align:center}
+}
+@media(max-width:1000px){
+  .lab-grid,.two{grid-template-columns:1fr}.inspector{position:static}
+  .hero h1{font-size:2rem}
+}
+@media(max-width:600px){
+  .wrap{padding:0 14px}.hero{padding-top:26px}.hero h1{font-size:1.6rem}.page-title{font-size:1.5rem}
+  .stage{min-height:340px;height:56vh}.stage-bar .sbtn{flex:1 1 45%;padding:9px 8px}
+  .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}.chip{flex:0 0 auto}
+  .specs{grid-template-columns:1fr}.row2{grid-template-columns:1fr}
+  .flow{flex-wrap:wrap;gap:16px 0;padding-bottom:50px}.fnode{width:33%}.fnode .box{width:60px;height:60px}.flow::after{display:none}.packet{display:none}
+  .flow-tools select{width:100%}.panel{padding:20px}.brand small{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .cfan .blades{animation:none}
+}
+.cfan .blades i{background:var(--c,#94A3B8)}
+.cpart.sel .cfan .ring{border-color:var(--cyan);box-shadow:0 0 16px var(--cyan)}
+.cpart.hov .cfan .ring{border-color:rgba(0,229,255,.7)}
+
+</style>
+<!-- Three.js (optional). If it cannot load, the built-in CSS 3D rig takes over automatically -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="void 0"></script>
+</head>
+<body>
+
+<header class="navbar" id="navbar">
+  <a class="brand" href="#lab">
+    <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+      <path d="M24 3l17 9.5v19L24 41 7 31.5v-19z" fill="#0E1320" stroke="#00E5FF" stroke-width="2"/>
+      <path d="M7 12.5L24 22l17-9.5M24 22v19" fill="none" stroke="#00E5FF" stroke-width="1.5" opacity=".6"/>
+      <rect x="19" y="14" width="10" height="10" rx="2" fill="#00E5FF"/>
+    </svg>
+    <div><b>3D COMPUTER EXPLORER</b><small class="mono">v3.0 // HARDWARE LAB</small></div>
+  </a>
+  <button class="menu-btn" id="menuBtn" aria-label="Toggle menu" aria-expanded="false"><span></span><span></span><span></span></button>
+  <nav class="nav-links" id="navLinks">
+    <a href="#lab">3D Lab</a>
+    <a href="#components">Components</a>
+    <a href="#data-flow">Data Flow</a>
+    <a href="#admin">Admin / Quiz</a>
+  </nav>
+  <div class="nav-right">
+    <button class="tgl" id="navExplode" aria-pressed="false">Explode View</button>
+    <button class="tgl" id="navAuto" aria-pressed="true">Auto-Rotate</button>
+    <a href="#admin" class="pill" id="adminPill">Admin Login</a>
+  </div>
+</header>
+
+<main>
+<!-- ===== 3D LAB ===== -->
+<section class="view active" id="view-lab">
+  <div class="wrap">
+    <div class="hero">
+      <span class="badge-line mono">CLASS 10 SCIENCE EXHIBITION • INTERACTIVE HARDWARE SIMULATION</span>
+      <h1>Inspect Every Component Inside a Modern Computer.</h1>
+      <p>Click any hardware part in the stage — or pick it from the dock — to focus the view, light up its data and power paths, and open its technical inspector.</p>
+    </div>
+    <div class="chips" id="partChips"></div>
+    <div class="lab-grid">
+      <div class="stage-card">
+        <div class="stage" id="stage" aria-label="Interactive 3D computer hardware stage"></div>
+        <div class="tip mono" id="tip" hidden></div>
+        <div class="stage-hud mono" id="hud"></div>
+        <div class="stage-bar">
+          <button class="sbtn" id="bReset">Reset View</button>
+          <button class="sbtn" id="bExplode" aria-pressed="false">Explode Parts</button>
+          <button class="sbtn" id="bAuto" aria-pressed="true">Toggle Auto-Rotate</button>
+          <button class="sbtn" id="bXray" aria-pressed="false">X-Ray / Wireframe</button>
+        </div>
+      </div>
+      <aside class="inspector" id="inspector" aria-live="polite"></aside>
+    </div>
+  </div>
+</section>
+
+<!-- ===== COMPONENTS ===== -->
+<section class="view" id="view-components"><div class="wrap">
+  <h1 class="page-title">Hardware Components</h1>
+  <p class="lead">Browse every part, filter by group, then jump straight into the 3D Lab to inspect it.</p>
+  <div class="comp-tools">
+    <div class="pills" id="compPills"></div>
+    <input type="search" id="compSearch" placeholder="Search parts, e.g. memory, power, brain...">
+  </div>
+  <div class="comp-grid" id="compGrid"></div>
+</div></section>
+
+<!-- ===== DATA FLOW ===== -->
+<section class="view" id="view-data-flow"><div class="wrap">
+  <h1 class="page-title">Data &amp; Boot Flow</h1>
+  <p class="lead">Watch how power and data travel across the motherboard bus when a task runs.</p>
+  <div class="flow-tools">
+    <select id="flowScenario"><option value="app">Opening an App / Game</option><option value="boot">Booting Up the Computer</option></select>
+    <button class="sbtn" id="fPlay">Play</button><button class="sbtn" id="fStep">Step &rarr;</button><button class="sbtn" id="fReset">Reset</button>
+  </div>
+  <div class="flow-card">
+    <div class="flow" id="flow"></div>
+    <div class="bus-label mono">MOTHERBOARD BUS &mdash; PCIe &bull; Memory Bus &bull; NVMe / SATA &bull; Power Rails</div>
+    <div class="flow-info" id="flowInfo"></div>
+  </div>
+</div></section>
+
+<!-- ===== ADMIN / QUIZ ===== -->
+<section class="view" id="view-admin"><div class="wrap">
+  <h1 class="page-title">Admin Editor &amp; Judge Hardware Check</h1>
+  <div class="two">
+    <div class="panel" id="adminBox">
+      <div id="loginView">
+        <h2>Admin Login</h2>
+        <p class="muted">Unlock the hardware editor to change notes and add custom items.</p>
+        <form id="loginForm">
+          <label>Username</label><input id="lUser" autocomplete="username">
+          <label>Password</label><input id="lPass" type="password" autocomplete="current-password">
+          <div class="error" id="lErr"></div>
+          <button class="cta full" type="submit">Login</button>
+        </form>
+        <div class="hint mono">Demo credentials: <b>admin</b> / <b>pc123</b></div>
+      </div>
+      <div id="editView" hidden>
+        <div class="row-between"><h2>Hardware Editor</h2><button class="sbtn" id="logoutBtn">Logout</button></div>
+        <form id="editForm">
+          <label>Part to edit</label><select id="eSel"></select>
+          <label>Summary (plain words)</label><textarea id="eSum" rows="3"></textarea>
+          <label>Highlight note (shown to judges)</label><textarea id="eNote" rows="2" placeholder="e.g. Ask me about the clock speed!"></textarea>
+          <div class="btn-row"><button class="cta" type="submit">Save Changes</button><button type="button" class="sbtn" id="eReset">Reset This Part</button></div>
+        </form>
+        <h3 class="mt">Add Custom Hardware Item</h3>
+        <form id="addForm">
+          <div class="row2"><div><label>Name</label><input id="aName" required placeholder="e.g. Sound Card"></div>
+          <div><label>Group</label><select id="aCat"><option value="compute">Compute &amp; Graphics</option><option value="memory">Memory &amp; Storage</option><option value="power">Power &amp; Chassis</option></select></div></div>
+          <label>Summary</label><textarea id="aSum" rows="2" required></textarea>
+          <label>Highlight note</label><input id="aNote">
+          <button class="cta full" type="submit">Add Item</button>
+        </form>
+        <div id="customList"></div>
+        <button class="sbtn danger mt" id="resetAll">Reset Defaults (clear all saved changes)</button>
+      </div>
+    </div>
+    <div class="panel" id="quizBox"></div>
+  </div>
+</div></section>
+</main>
+
+<footer>
+  <div class="foot-grid">
+    <div><h4>3D Computer Explorer</h4><p>An interactive hardware lab built for the Class 10 Federal Board Science Exhibition.</p></div>
+    <div><h4>Jump To</h4><a href="#lab">3D Lab</a><a href="#components">Components</a><a href="#data-flow">Data Flow</a><a href="#admin">Admin / Quiz</a></div>
+    <div><h4>Hardware Status</h4><p class="mono status" id="footStatus"></p></div>
+  </div>
+  <div class="copy">&copy; <span id="yr"></span> 3D Computer Explorer &bull; Class 10 Science Exhibition</div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+<script>
+'use strict';
+/* ==========================================================
+   3D Computer Explorer — Class 10 Science Exhibition
+   Pure vanilla JS. Uses Three.js (WebGL) when available and
+   falls back to a built-in CSS 3D rig so it ALWAYS works.
+   ========================================================== */
+
+/* ---------- 1. Helpers & constants ---------- */
+const STORE_KEY = 'pcExplorerData_v1', ADMIN_KEY = 'pcExplorerAdmin_v1';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const CATS = {compute: 'Compute & Graphics', memory: 'Memory & Storage', power: 'Power & Chassis'};
+
+/* ---------- 2. Hardware knowledge base ---------- */
+const PARTS = [
+  {id: 'cpu', name: 'CPU (Processor)', short: 'CPU', cat: 'compute', icon: 'CPU', role: 'The brain that runs instructions',
+   summary: 'The CPU is the computer’s brain. It reads instructions from memory, works out what they mean and carries them out — billions of times every second.',
+   analogy: 'Brain', specs: [['Architecture', 'x86-64 multi-core'], ['Clock speed', '3.0 – 5.5 GHz'], ['Cores / Threads', '6–16 / 12–24'], ['Cache', 'L1 / L2 / L3 (to 32 MB)'], ['Socket', 'LGA1700 / AM5'], ['Power (TDP)', '65 – 125 W']],
+   steps: ['Fetch the next instruction from RAM.', 'Decode what the instruction means.', 'Execute it using the cores and ALU.', 'Store the result and repeat — billions of times a second.']},
+  {id: 'ram', name: 'RAM (Memory Modules)', short: 'RAM', cat: 'memory', icon: 'RAM', role: 'Fast short-term working memory',
+   summary: 'RAM holds the programs and data you are using right now. It is much faster than storage, but it forgets everything when the power goes off.',
+   analogy: 'Short-Term Desk', specs: [['Type', 'DDR4 / DDR5'], ['Capacity', '8 – 32 GB'], ['Speed', '3200 – 6000 MT/s'], ['Volatility', 'Volatile (loses data)'], ['Latency', 'Nanoseconds'], ['Form', 'DIMM, 288-pin']],
+   steps: ['The OS copies the program from the SSD into RAM.', 'The CPU reads and writes RAM thousands of times faster than storage.', 'Closing the app frees the space for something else.', 'Power off — every bit in RAM disappears.']},
+  {id: 'gpu', name: 'GPU (Graphics Card)', short: 'GPU', cat: 'compute', icon: 'GPU', role: 'Draws images, video and 3D scenes',
+   summary: 'The GPU has thousands of tiny cores that work in parallel, which makes it perfect for drawing pixels, playing video and running 3D games.',
+   analogy: 'Visual Studio', specs: [['Cores', 'Thousands of shader cores'], ['VRAM', 'GDDR6, 8 – 16 GB'], ['Interface', 'PCIe 4.0 x16'], ['Outputs', 'HDMI / DisplayPort'], ['Power', '75 – 300 W'], ['Cooling', 'Heatsink + 2–3 fans']],
+   steps: ['The CPU sends drawing commands to the GPU.', 'Thousands of cores calculate colour and light for every pixel.', 'Finished frames wait in fast VRAM.', 'The frame goes out to your monitor, 60+ times a second.']},
+  {id: 'mobo', name: 'Motherboard (Main PCB)', short: 'Motherboard', cat: 'compute', icon: 'MB', role: 'Connects every part together',
+   summary: 'The motherboard is the main circuit board. Its copper traces and chipset carry power and data between the CPU, memory, storage and cards.',
+   analogy: 'Nervous System', specs: [['Form factor', 'ATX / micro-ATX'], ['Chipset', 'Platform controller'], ['Slots', 'CPU, RAM, PCIe, M.2'], ['Buses', 'PCIe, SATA, USB'], ['Firmware', 'UEFI / BIOS chip'], ['Power input', '24-pin ATX']],
+   steps: ['Power arrives from the PSU through the 24-pin connector.', 'Voltage regulators give the CPU clean power.', 'Copper traces carry data between all parts.', 'The chipset manages USB, SATA and other ports.']},
+  {id: 'ssd', name: 'SSD / NVMe Storage', short: 'SSD', cat: 'memory', icon: 'SSD', role: 'Fast long-term storage',
+   summary: 'An SSD stores your operating system, apps and files on flash memory chips with no moving parts. Data stays safe even when the power is off.',
+   analogy: 'Long-Term Cabinet', specs: [['Type', 'NAND flash'], ['Interface', 'NVMe PCIe 4.0 x4'], ['Read speed', 'Up to 7,000 MB/s'], ['Capacity', '256 GB – 4 TB'], ['Volatility', 'Non-volatile'], ['Form', 'M.2 2280 stick']],
+   steps: ['The controller receives a read or write request.', 'Flash cells store data as electric charge.', 'Data travels over the NVMe bus to RAM.', 'Nothing spins, so it is fast and silent.']},
+  {id: 'psu', name: 'PSU (Power Supply Unit)', short: 'PSU', cat: 'power', icon: 'PSU', role: 'Powers the whole computer',
+   summary: 'The PSU converts mains AC electricity from the wall into the low-voltage DC power that every component needs, and delivers it through cables.',
+   analogy: 'Heart / Power Grid', specs: [['Input', '100 – 240 V AC'], ['Rails', '+12 V, +5 V, +3.3 V'], ['Wattage', '450 – 850 W'], ['Efficiency', '80 PLUS Bronze–Gold'], ['Connectors', '24-pin, 8-pin, PCIe'], ['Protection', 'OVP, OCP, short-circuit']],
+   steps: ['Wall AC enters the PSU.', 'A transformer and rectifier turn it into DC.', 'Steady 12 V, 5 V and 3.3 V rails are produced.', 'Cables carry power to the board, GPU and drives.']},
+  {id: 'cooling', name: 'Cooling Fans / Airflow', short: 'Cooling', cat: 'power', icon: 'FAN', role: 'Moves heat out of the case',
+   summary: 'Fans push cool air in and hot air out. Without cooling, the CPU and GPU would overheat and slow themselves down to protect the chip.',
+   analogy: 'Lungs / Air Conditioner', specs: [['Fan size', '80 – 140 mm'], ['Speed', '600 – 2000 RPM'], ['Airflow', 'Up to 80 CFM'], ['Control', 'PWM 4-pin'], ['Noise', '20 – 35 dBA'], ['Layout', 'Front intake, rear exhaust']],
+   steps: ['Intake fans pull cool air into the case.', 'The CPU heatsink absorbs heat from the chip.', 'The fan blows air across the metal fins.', 'Exhaust fans push the hot air out.']}
+];
+
+/* 3D model definition shared by both renderers.
+   Coordinates: x = right, y = toward the viewer (floor depth), z = up (height).
+   [part, kind, x, y, zBase, w, d, h, colour, glow]  (fan: w = diameter) */
+const PRIMS = [
+  ['mobo','box',0,0,0,420,320,8,'#0d3b2e',0],
+  ['mobo','box',120,-10,8,46,46,6,'#334155',0], ['mobo','box',120,-10,14,36,36,5,'#64748b',0],
+  ['mobo','box',-140,-75,8,22,14,18,'#1f2937',0], ['mobo','box',-140,-50,8,22,14,18,'#1f2937',0], ['mobo','box',-140,-25,8,22,14,18,'#1f2937',0],
+  ['mobo','box',-185,-110,8,36,70,34,'#475569',0], ['mobo','box',-20,85,8,250,12,6,'#111827',0], ['mobo','box',192,-55,8,14,64,20,'#e5e7eb',0],
+  ['mobo','box',-120,20,8,10,10,12,'#d97706',0], ['mobo','box',-100,20,8,10,10,12,'#d97706',0], ['mobo','box',-80,20,8,10,10,12,'#d97706',0],
+  ['cpu','box',-60,-50,8,74,74,4,'#111827',0], ['cpu','box',-60,-50,12,60,60,8,'#cbd5e1',0], ['cpu','box',-60,-50,20,76,76,8,'#94a3b8',0],
+  ['cpu','box',-90,-50,28,3,76,16,'#cbd5e1',0], ['cpu','box',-80,-50,28,3,76,16,'#cbd5e1',0], ['cpu','box',-70,-50,28,3,76,16,'#cbd5e1',0], ['cpu','box',-60,-50,28,3,76,16,'#cbd5e1',0],
+  ['cpu','box',-50,-50,28,3,76,16,'#cbd5e1',0], ['cpu','box',-40,-50,28,3,76,16,'#cbd5e1',0], ['cpu','box',-30,-50,28,3,76,16,'#cbd5e1',0],
+  ['cooling','box',-60,-50,44,82,82,4,'#1e293b',0], ['cooling','fan',-60,-50,48,70,0,0,'#94a3b8',0],
+  ['cooling','box',165,95,8,70,70,8,'#1e293b',0], ['cooling','fan',165,95,16,58,0,0,'#94a3b8',0],
+  ['ram','box',45,-50,8,8,120,46,'#7c3aed',.15], ['ram','box',62,-50,8,8,120,46,'#a855f7',.15],
+  ['ram','box',45,-80,22,10,18,18,'#111827',0], ['ram','box',45,-50,22,10,18,18,'#111827',0], ['ram','box',45,-20,22,10,18,18,'#111827',0],
+  ['ram','box',62,-80,22,10,18,18,'#111827',0], ['ram','box',62,-50,22,10,18,18,'#111827',0], ['ram','box',62,-20,22,10,18,18,'#111827',0],
+  ['gpu','box',-20,85,22,250,66,14,'#111827',0], ['gpu','box',-20,85,36,240,62,10,'#1f2937',0], ['gpu','box',-155,85,10,8,70,50,'#94a3b8',0],
+  ['gpu','fan',-80,85,46,48,0,0,'#64748b',0], ['gpu','fan',40,85,46,48,0,0,'#64748b',0],
+  ['ssd','box',115,50,8,78,24,4,'#0f172a',0], ['ssd','box',100,50,12,16,18,3,'#111827',0], ['ssd','box',125,50,12,22,18,3,'#0e7490',0], ['ssd','box',118,50,15,60,20,4,'#00e5ff',.35],
+  ['psu','box',110,-245,0,200,110,80,'#1f2937',0], ['psu','fan',110,-245,80,64,0,0,'#475569',0], ['psu','box',192,-138,8,8,104,8,'#facc15',.3], ['psu','box',70,-245,80,40,16,3,'#00e5ff',.4]
+];
+// glowing data / power traces between parts: [partA, partB, x, y, w, d]
+const TRACES = [['cpu','ram',9,-50,64,3], ['cpu','gpu',-60,17,3,104], ['cpu','mobo',30,-88,180,3], ['mobo','ssd',120,-18,3,138], ['psu','mobo',192,-72,3,30]];
+const EXPLODE = {mobo: [0,0,0], cpu: [0,0,34], cooling: [0,0,78], ram: [0,0,50], gpu: [0,46,58], ssd: [34,18,30], psu: [0,-70,14]};
+const CENTER = {x: 0, y: -60};
+function partCenter(id) {
+  const ps = PRIMS.filter(p => p[0] === id); if (!ps.length) return CENTER;
+  const xs = ps.map(p => p[2]), ys = ps.map(p => p[3]);
+  return {x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2};
+}
+
+/* ---------- 3. Saved changes (localStorage), shared state, camera ---------- */
+function loadStore() {
+  try { const d = JSON.parse(localStorage.getItem(STORE_KEY)); if (d && d.overrides && Array.isArray(d.custom)) return d; } catch (e) {}
+  return {overrides: {}, custom: []};
+}
+let store = loadStore();
+const saveStore = () => localStorage.setItem(STORE_KEY, JSON.stringify(store));
+const isAdmin = () => localStorage.getItem(ADMIN_KEY) === '1';
+const savedCount = () => Object.keys(store.overrides).length + store.custom.length;
+const S = {sel: 'cpu', hover: null, explode: false, auto: !REDUCED, xray: false};   // shared stage state
+const cam = {yaw: 0.55, pitch: 0.62, zoom: 1, tx: CENTER.x, ty: CENTER.y, dragging: false};
+let stage = null;                                                                    // active renderer
+const viewActive = () => !document.hidden && $('view-lab').classList.contains('active');
+
+function item(id) {
+  const p = PARTS.find(x => x.id === id); if (p) return {...p, ...(store.overrides[id] || {})};
+  const c = store.custom.find(x => x.id === id);
+  return c ? {...c, custom: true, short: c.name, icon: c.name.slice(0, 3).toUpperCase(), role: 'Custom hardware note', analogy: '', specs: [['Group', CATS[c.cat]], ['Type', 'Custom item']], steps: []} : null;
+}
+const allItems = () => [...PARTS.map(p => item(p.id)), ...store.custom.map(c => item(c.id))];
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2400); }
+
+/* ---------- 4. Shared stage controls (drag to orbit, wheel to zoom, hover, click) ---------- */
+function attachControls(host, pick) {
+  let down = null, moved = 0;
+  const tip = $('tip'), place = (e, id) => {
+    if (!id) { tip.hidden = true; return; }
+    const r = host.getBoundingClientRect(), it = item(id); tip.hidden = false;
+    tip.innerHTML = `<b>${esc(it.name)}</b>${esc(it.role)}`;
+    tip.style.left = clamp(e.clientX - r.left, 0, r.width - 200) + 'px'; tip.style.top = clamp(e.clientY - r.top, 0, r.height - 60) + 'px';
+  };
+  host.addEventListener('pointerdown', e => { down = {x: e.clientX, y: e.clientY}; moved = 0; try { host.setPointerCapture(e.pointerId); } catch (x) {} });
+  host.addEventListener('pointermove', e => {
+    if (down) {
+      const dx = e.clientX - down.x, dy = e.clientY - down.y; moved += Math.abs(dx) + Math.abs(dy);
+      if (moved > 6) { cam.yaw -= dx * 0.008; cam.pitch = clamp(cam.pitch + dy * 0.006, 0.2, 1.4); cam.dragging = true; host.classList.add('drag'); tip.hidden = true; S.hover = null; }
+      down.x = e.clientX; down.y = e.clientY;
+    } else {
+      const id = pick(e.clientX, e.clientY); S.hover = id; host.classList.toggle('pointer', !!id); place(e, id);
+    }
+  });
+  const end = e => { if (down && moved <= 6) { const id = pick(e.clientX, e.clientY); if (id) selectPart(id); } down = null; cam.dragging = false; host.classList.remove('drag'); };
+  host.addEventListener('pointerup', end); host.addEventListener('pointercancel', end);
+  host.addEventListener('pointerleave', () => { if (!down) { S.hover = null; tip.hidden = true; host.classList.remove('pointer'); } });
+  host.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = clamp(cam.zoom * (1 - e.deltaY * 0.0012), 0.6, 2.4); }, {passive: false});
+}
+// shared per-frame camera logic: auto-rotate + smooth focus on the selected part
+function stepCamera(dt) {
+  if (S.auto && !cam.dragging) cam.yaw += (REDUCED ? 0.1 : 0.32) * dt;
+  const c = S.sel && PARTS.some(p => p.id === S.sel) ? partCenter(S.sel) : CENTER, f = S.sel ? 0.45 : 0;
+  const gx = CENTER.x + (c.x - CENTER.x) * f, gy = CENTER.y + (c.y - CENTER.y) * f;
+  cam.tx += (gx - cam.tx) * 0.07; cam.ty += (gy - cam.ty) * 0.07;
+}
+function hudText(engine, fps) {
+  const it = S.sel ? item(S.sel) : null;
+  return `<b>ENGINE</b> ${engine}<br><b>FPS</b> ${fps}<br><b>SELECTED</b> ${it ? esc(it.short) : '—'} &nbsp; <b>MODE</b> ${S.explode ? 'EXPLODED' : 'ASSEMBLED'}${S.xray ? ' • X-RAY' : ''}`;
+}
+
+/* ---------- 5a. Renderer: Three.js WebGL ---------- */
+function createThreeStage(host) {
+  if (typeof THREE === 'undefined') throw new Error('Three.js not loaded');
+  const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setClearColor(0x000000, 0);
+  host.innerHTML = ''; host.appendChild(renderer.domElement);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, 1, 5000);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+  const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(220, 420, 260); scene.add(dl);
+  const pl = new THREE.PointLight(0x00e5ff, 0.8, 1000); pl.position.set(-120, 240, -60); scene.add(pl);
+  const grid = new THREE.GridHelper(1200, 24, 0x0e7490, 0x14213a); grid.position.y = -2; scene.add(grid);
+  const groups = {}, meshes = [], fans = [], traces = [];
+  PARTS.forEach(p => { groups[p.id] = new THREE.Group(); scene.add(groups[p.id]); });
+  const mat = (c, g) => new THREE.MeshStandardMaterial({color: c, roughness: 0.55, metalness: 0.35, emissive: g ? c : '#000000', emissiveIntensity: g || 0});
+  const tag = (m, part, c, g) => { m.userData = {part, baseColor: c, glow: g, key: ''}; meshes.push(m); return m; };
+  PRIMS.forEach(([part, kind, x, y, z, w, d, h, c, g]) => {
+    const grp = groups[part];
+    if (kind === 'box') { const m = tag(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c, g)), part, c, g); m.position.set(x, z + h / 2, y); grp.add(m); }
+    else {
+      const ring = tag(new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2, 3, 28), mat('#0b1220', 0)), part, '#0b1220', 0); ring.position.set(x, z + 1.5, y); grp.add(ring);
+      const spin = new THREE.Group(); spin.position.set(x, z + 4, y);
+      for (let i = 0; i < 4; i++) { const arm = new THREE.Group(); arm.rotation.y = i * Math.PI / 2; const b = tag(new THREE.Mesh(new THREE.BoxGeometry(w * 0.42, 1.6, w * 0.17), mat(c, 0)), part, c, 0); b.position.x = w * 0.22; arm.add(b); spin.add(arm); }
+      grp.add(spin); fans.push({spin, part});
+    }
+  });
+  TRACES.forEach(([a, b, x, y, w, d]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.2, d), new THREE.MeshBasicMaterial({color: 0x0e7490, transparent: true, opacity: 0.4})); m.position.set(x, 8.8, y); m.userData.links = [a, b]; scene.add(m); traces.push(m); });
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const pick = (cx, cy) => { const r = renderer.domElement.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const h = ray.intersectObjects(meshes, false)[0]; return h ? h.object.userData.part : null; };
+  attachControls(host, pick);
+  const resize = () => { const w = host.clientWidth || 600, h = host.clientHeight || 420; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+  resize(); window.addEventListener('resize', resize);
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(host);
+  let last = performance.now(), acc = 0, frames = 0, fps = 60, raf = 0, dead = false;
+  function step(now) {
+    if (dead) return; raf = requestAnimationFrame(frame);
+    if (!viewActive()) { last = now; return; }
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; acc += dt; frames++; if (acc > 0.6) { fps = Math.round(frames / acc); acc = 0; frames = 0; $('hud').innerHTML = hudText('Three.js • WebGL', fps); }
+    stepCamera(dt);
+    const r = 780 / cam.zoom, cp = Math.cos(cam.pitch);
+    camera.position.set(cam.tx + r * cp * Math.sin(cam.yaw), 20 + r * Math.sin(cam.pitch), cam.ty + r * cp * Math.cos(cam.yaw)); camera.lookAt(cam.tx, 14, cam.ty);
+    PARTS.forEach(p => {   // smooth explode + lift of the selected / hovered part
+      const g = groups[p.id], ex = S.explode ? EXPLODE[p.id] : [0, 0, 0], lift = S.sel === p.id ? 10 : S.hover === p.id ? 4 : 0;
+      g.position.x += (ex[0] - g.position.x) * 0.1; g.position.y += (ex[2] + lift - g.position.y) * 0.1; g.position.z += (ex[1] - g.position.z) * 0.1;
+    });
+    meshes.forEach(m => {  // repaint only when something changed
+      const id = m.userData.part, on = S.sel === id, hv = S.hover === id, key = `${on}${hv}${S.xray}`; if (m.userData.key === key) return; m.userData.key = key; const mt = m.material;
+      if (on || hv) { mt.emissive.set(0x00e5ff); mt.emissiveIntensity = on ? 0.45 : 0.25; } else { mt.emissive.set(m.userData.glow ? m.userData.baseColor : 0x000000); mt.emissiveIntensity = m.userData.glow || 0; }
+      mt.wireframe = S.xray && !on; mt.transparent = S.xray; mt.opacity = S.xray ? (on ? 1 : 0.6) : 1;
+    });
+    fans.forEach(f => { f.spin.rotation.y += dt * (REDUCED ? 1 : (S.sel === f.part ? 16 : 9)); });
+    const pulse = 0.65 + 0.35 * Math.sin(now / 160);
+    traces.forEach(t => { const lit = S.sel && (S.sel === 'mobo' || t.userData.links.includes(S.sel)); t.material.color.set(lit ? 0x00e5ff : 0x0e7490); t.material.opacity = lit ? pulse : 0.4; });
+    renderer.render(scene, camera);
+  }
+  function frame(now) {
+    try { step(now); }
+    catch (err) { console.error('Three.js stage failed, switching to CSS 3D rig:', err); dead = true; cancelAnimationFrame(raf); setTimeout(() => { try { stage.destroy(); } catch (x) {} stage = createCssStage($('stage')); renderFooter(); }, 0); }
+  }
+  raf = requestAnimationFrame(frame);
+  return {kind: 'three', destroy() { dead = true; cancelAnimationFrame(raf); if (renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement); }};
+}
+
+/* ---------- 5b. Renderer: CSS 3D fallback rig (no WebGL / no CDN needed) ---------- */
+function createCssStage(host) {
+  host.innerHTML = '<div class="scene"><div class="rig"></div></div>';
+  const rig = host.querySelector('.rig'), wraps = {}, shade = (hex, f) => { const n = parseInt(hex.slice(1), 16); return `rgb(${Math.round((n >> 16 & 255) * f)},${Math.round((n >> 8 & 255) * f)},${Math.round((n & 255) * f)})`; };
+  const mk = (cls, css, parent) => { const e = document.createElement('div'); e.className = cls; e.style.cssText = css; parent.appendChild(e); return e; };
+  PARTS.forEach(p => { const w = document.createElement('div'); w.className = 'cpart'; w.dataset.part = p.id; rig.appendChild(w); wraps[p.id] = {el: w, cur: [0, 0, 0], key: ''}; });
+  PRIMS.forEach(([part, kind, x, y, z, w, d, h, c, g]) => {
+    const parent = wraps[part].el;
+    if (kind === 'box') {
+      const b = mk('cbox', `left:${x - w / 2}px;top:${y - d / 2}px;width:${w}px;height:${d}px;transform:translateZ(${z}px)`, parent), glow = g ? `box-shadow:0 0 ${Math.round(g * 40)}px ${c};` : '';
+      mk('cface', `left:0;top:0;width:${w}px;height:${d}px;transform:translateZ(${h}px);background:${shade(c, 1)};${glow}`, b);
+      mk('cface', `left:0;top:${d}px;width:${w}px;height:${h}px;transform-origin:top;transform:rotateX(90deg);background:${shade(c, 0.74)}`, b);
+      mk('cface', `left:0;top:0;width:${w}px;height:${h}px;transform-origin:top;transform:rotateX(90deg);background:${shade(c, 0.6)}`, b);
+      mk('cface', `left:0;top:0;width:${h}px;height:${d}px;transform-origin:left;transform:rotateY(-90deg);background:${shade(c, 0.66)}`, b);
+      mk('cface', `left:${w}px;top:0;width:${h}px;height:${d}px;transform-origin:left;transform:rotateY(-90deg);background:${shade(c, 0.52)}`, b);
+    } else {
+      const f = mk('cfan', `left:${x - w / 2}px;top:${y - w / 2}px;width:${w}px;height:${w}px;transform:translateZ(${z + 2}px)`, parent);
+      mk('ring', '', f); const bl = mk('blades', '', f); for (let i = 0; i < 4; i++) bl.appendChild(document.createElement('i')); bl.style.setProperty('--c', c);
+    }
+  });
+  const traceEls = TRACES.map(([a, b, x, y, w, d]) => { const t = mk('ctrace', `left:${x - w / 2}px;top:${y - d / 2}px;width:${w}px;height:${d}px;transform:translateZ(8.6px)`, rig); t.dataset.links = a + ',' + b; return t; });
+  const pick = (cx, cy) => { const el = document.elementFromPoint(cx, cy), p = el && el.closest ? el.closest('.cpart') : null; return p ? p.dataset.part : null; };
+  attachControls(host, pick);
+  let last = performance.now(), acc = 0, frames = 0, fps = 60, raf = 0, dead = false, xr = null;
+  function frame(now) {
+    if (dead) return; raf = requestAnimationFrame(frame);
+    if (!viewActive()) { last = now; return; }
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; acc += dt; frames++; if (acc > 0.6) { fps = Math.round(frames / acc); acc = 0; frames = 0; $('hud').innerHTML = hudText('CSS 3D rig (fallback)', fps); }
+    stepCamera(dt);
+    const s = Math.min(host.clientWidth / 760, host.clientHeight / 560) * cam.zoom * 1.05, tilt = 90 - cam.pitch * 180 / Math.PI;
+    rig.style.transform = `scale(${s.toFixed(3)}) rotateX(${tilt.toFixed(2)}deg) rotateZ(${(cam.yaw * 180 / Math.PI).toFixed(2)}deg) translate3d(${(-cam.tx).toFixed(1)}px,${(-cam.ty).toFixed(1)}px,0)`;
+    PARTS.forEach(p => {
+      const w = wraps[p.id], ex = S.explode ? EXPLODE[p.id] : [0, 0, 0], lift = S.sel === p.id ? 10 : S.hover === p.id ? 4 : 0, tg = [ex[0], ex[1], ex[2] + lift];
+      for (let i = 0; i < 3; i++) w.cur[i] += (tg[i] - w.cur[i]) * 0.1;
+      const key = w.cur.map(v => v.toFixed(1)).join(','); if (key !== w.key) { w.key = key; w.el.style.transform = `translate3d(${w.cur[0]}px,${w.cur[1]}px,${w.cur[2]}px)`; }
+      w.el.classList.toggle('sel', S.sel === p.id); w.el.classList.toggle('hov', S.hover === p.id);
+    });
+    if (xr !== S.xray) { xr = S.xray; host.classList.toggle('xray', xr); }
+    traceEls.forEach(t => { const l = t.dataset.links.split(','); t.classList.toggle('glow', !!S.sel && (S.sel === 'mobo' || l.includes(S.sel))); });
+  }
+  raf = requestAnimationFrame(frame);
+  return {kind: 'css', destroy() { dead = true; cancelAnimationFrame(raf); host.innerHTML = ''; }};
+}
+function createStage() {
+  const host = $('stage');
+  try { stage = createThreeStage(host); }
+  catch (e) { try { if (stage) stage.destroy(); } catch (x) {} stage = createCssStage(host); }
+  $('hud').innerHTML = hudText(stage.kind === 'three' ? 'Three.js • WebGL' : 'CSS 3D rig (fallback)', 60);
+}
+
+/* ---------- 6. Selection, toggles & the inspector ---------- */
+function selectPart(id) { S.sel = id; syncUI(); }
+function setExplode(v) { S.explode = v; syncUI(); }
+function setAuto(v) { S.auto = v; syncUI(); }
+function setXray(v) { S.xray = v; syncUI(); }
+function resetView() { cam.yaw = 0.55; cam.pitch = 0.62; cam.zoom = 1; S.explode = false; S.xray = false; syncUI(); toast('View reset'); }
+function renderChips() {
+  $('partChips').innerHTML = PARTS.map(p => `<button class="chip ${S.sel === p.id ? 'active' : ''}" data-id="${p.id}">${esc(p.short)}</button>`).join('');
+}
+function renderInspector() {
+  const it = S.sel && item(S.sel); if (!it) { $('inspector').innerHTML = '<h2>Select a part</h2><p class="sum">Click any component on the stage.</p>'; return; }
+  const idx = PARTS.findIndex(p => p.id === it.id);
+  $('inspector').innerHTML = `<span class="cat-badge cat-${it.cat}">${CATS[it.cat].toUpperCase()}</span><h2>${esc(it.name)}</h2>
+    <p class="sum">${esc(it.summary)}</p>
+    ${it.analogy ? `<div class="analogy"><span>Think of it as:</span><b>${esc(it.analogy)}</b></div>` : ''}
+    ${it.note ? `<div class="note"><b>Presenter note:</b> ${esc(it.note)}</div>` : ''}
+    <div class="specs">${it.specs.map(s => `<div class="spec"><small>${esc(s[0])}</small><span>${esc(s[1])}</span></div>`).join('')}</div>
+    ${it.steps.length ? `<h4>How it works, step by step</h4><ol class="steps">${it.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
+    <div class="nav-pn"><button class="sbtn" data-nav="-1">&larr; Previous</button><button class="sbtn" data-nav="1">Next &rarr;</button></div>`;
+  $('inspector').dataset.idx = idx;
+}
+$('inspector').addEventListener('click', e => {
+  const b = e.target.closest('[data-nav]'); if (!b) return;
+  const i = PARTS.findIndex(p => p.id === S.sel), n = (i < 0 ? 0 : i + +b.dataset.nav + PARTS.length) % PARTS.length; selectPart(PARTS[n].id);
+});
+$('partChips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) selectPart(b.dataset.id); });
+function syncUI() {
+  renderChips(); renderInspector();
+  [['bExplode', 'navExplode', S.explode], ['bAuto', 'navAuto', S.auto]].forEach(([a, b, v]) => { $(a).setAttribute('aria-pressed', v); $(b).setAttribute('aria-pressed', v); });
+  $('bXray').setAttribute('aria-pressed', S.xray);
+}
+$('bReset').onclick = resetView;
+$('bExplode').onclick = $('navExplode').onclick = () => setExplode(!S.explode);
+$('bAuto').onclick = $('navAuto').onclick = () => setAuto(!S.auto);
+$('bXray').onclick = () => setXray(!S.xray);
+
+/* ---------- 7. Components directory ---------- */
+let compFilter = 'all', compQuery = '';
+function renderComponents() {
+  const f = [['all', 'All'], ['compute', 'Compute & Graphics'], ['memory', 'Memory & Storage'], ['power', 'Power & Chassis']];
+  $('compPills').innerHTML = f.map(x => `<button class="${compFilter === x[0] ? 'active' : ''}" data-f="${x[0]}">${x[1]}</button>`).join('');
+  const q = compQuery.toLowerCase().trim();
+  const list = allItems().filter(i => (compFilter === 'all' || i.cat === compFilter) && (!q || (i.name + ' ' + i.summary + ' ' + i.analogy + ' ' + i.role).toLowerCase().includes(q)));
+  $('compGrid').innerHTML = list.map(i => `<article class="ccard ${i.cat}" data-id="${i.id}"><div class="cicon">${esc(i.icon)}</div><h3>${esc(i.name)}</h3><span class="cat-badge cat-${i.cat}">${CATS[i.cat]}</span><p>${esc(i.summary)}</p><span class="go">Inspect in 3D Lab &rarr;</span></article>`).join('') || '<div class="empty">No hardware matches your search yet.</div>';
+}
+$('compPills').onclick = e => { const b = e.target.closest('button'); if (b) { compFilter = b.dataset.f; renderComponents(); } };
+$('compSearch').oninput = e => { compQuery = e.target.value; renderComponents(); };
+$('compGrid').onclick = e => { const c = e.target.closest('.ccard'); if (c) { selectPart(c.dataset.id); location.hash = '#lab'; } };
+
+/* ---------- 8. Data & boot flow visualizer ---------- */
+const FLOW_NODES = [['psu', 'PSU', 'Power'], ['ssd', 'SSD', 'Storage'], ['ram', 'RAM', 'Memory'], ['cpu', 'CPU', 'Processor'], ['gpu', 'GPU', 'Graphics']];
+const SCEN = {
+  app: [
+    {n: 0, t: 'Power the rails', d: 'The PSU turns wall AC into steady +12 V, +5 V and +3.3 V DC and feeds every part through the motherboard.'},
+    {n: 1, t: 'Load the program', d: 'You double-click an app. The storage controller reads the program files from the SSD over the NVMe bus.'},
+    {n: 2, t: 'Copy into working memory', d: 'The files are copied into RAM — the fast short-term desk — so the CPU can reach them in nanoseconds.'},
+    {n: 3, t: 'Fetch – Decode – Execute', d: 'The CPU fetches instructions from RAM, decodes them, executes them and writes results back, billions of times a second.'},
+    {n: 4, t: 'Render the frame', d: 'The CPU sends drawing commands to the GPU, which calculates millions of pixels and sends the finished frame to the screen.'}],
+  boot: [
+    {n: 0, t: 'Power good', d: 'Press the power button: the PSU powers up its rails and sends a “power good” signal to the motherboard.'},
+    {n: 3, t: 'Run the firmware', d: 'The CPU wakes up and runs the UEFI firmware stored on a chip on the motherboard to test and set up the hardware.'},
+    {n: 1, t: 'Find the boot loader', d: 'The firmware looks on the SSD for the boot loader that knows how to start the operating system.'},
+    {n: 2, t: 'Load the operating system', d: 'The OS kernel and drivers are copied from the SSD into RAM, and the CPU starts running them.'},
+    {n: 4, t: 'Show the desktop', d: 'The GPU draws the login screen and desktop and sends the picture to the monitor. The computer is ready!'}]
+};
+const fl = {scen: 'app', i: -1, timer: null};
+function renderFlow() {
+  const steps = SCEN[fl.scen], cur = fl.i >= 0 ? steps[fl.i] : null, seen = new Set(steps.slice(0, Math.max(0, fl.i)).map(s => s.n));
+  $('flow').innerHTML = FLOW_NODES.map((n, k) => `<div class="fnode ${cur && cur.n === k ? 'on' : seen.has(k) ? 'done' : ''}" data-id="${n[0]}"><div class="box">${n[1]}</div><b>${n[1]}</b><small>${n[2]}</small></div>`).join('') + `<div class="packet" style="left:${cur ? 9 + cur.n * 20.5 : 9}%"></div>`;
+  $('flowInfo').innerHTML = cur ? `<h4>Step ${fl.i + 1} of ${steps.length}: ${esc(cur.t)}</h4><p>${esc(cur.d)}</p><a href="#lab" class="go" style="color:var(--cyan);font-weight:700" data-inspect="${FLOW_NODES[cur.n][0]}">Inspect ${FLOW_NODES[cur.n][1]} in 3D Lab &rarr;</a>` : '<h4>Ready</h4><p>Press <b>Play</b> to animate the whole task, or <b>Step</b> to go one stage at a time.</p>';
+  $('fPlay').textContent = fl.timer ? 'Pause' : 'Play';
+}
+function flowAdvance() { const n = SCEN[fl.scen].length; if (fl.i >= n - 1) { flowStop(); return; } fl.i++; renderFlow(); }
+function flowStop() { clearInterval(fl.timer); fl.timer = null; renderFlow(); }
+$('fPlay').onclick = () => { if (fl.timer) return flowStop(); if (fl.i >= SCEN[fl.scen].length - 1) fl.i = -1; flowAdvance(); fl.timer = setInterval(flowAdvance, 2600); renderFlow(); };
+$('fStep').onclick = () => { flowStop(); if (fl.i >= SCEN[fl.scen].length - 1) fl.i = -1; flowAdvance(); };
+$('fReset').onclick = () => { flowStop(); fl.i = -1; renderFlow(); };
+$('flowScenario').onchange = e => { flowStop(); fl.scen = e.target.value; fl.i = -1; renderFlow(); };
+$('view-data-flow').addEventListener('click', e => { const a = e.target.closest('[data-inspect]'), n = e.target.closest('.fnode'); if (a) selectPart(a.dataset.inspect); else if (n) { selectPart(n.dataset.id); location.hash = '#lab'; } });
+
+/* ---------- 9. Admin editor ---------- */
+$('loginForm').onsubmit = e => {
+  e.preventDefault();
+  if ($('lUser').value.trim() === 'admin' && $('lPass').value === 'pc123') { localStorage.setItem(ADMIN_KEY, '1'); $('lErr').textContent = ''; $('lPass').value = ''; renderAdmin(); toast('Admin mode unlocked'); }
+  else $('lErr').textContent = 'Incorrect username or password.';
+};
+$('logoutBtn').onclick = () => { localStorage.removeItem(ADMIN_KEY); renderAdmin(); toast('Logged out'); };
+function loadEditFields() { const it = item($('eSel').value); if (it) { $('eSum').value = it.summary; $('eNote').value = it.note || ''; } }
+function renderAdmin() {
+  $('loginView').hidden = isAdmin(); $('editView').hidden = !isAdmin();
+  const a = $('adminPill'); a.textContent = isAdmin() ? 'Admin Active' : 'Admin Login'; a.classList.toggle('on', isAdmin());
+  const keep = $('eSel').value; $('eSel').innerHTML = allItems().map(i => `<option value="${i.id}">${esc(i.name)}</option>`).join(''); if (keep && item(keep)) $('eSel').value = keep; loadEditFields();
+  $('customList').innerHTML = store.custom.map(c => `<div class="cust"><div><b>${esc(c.name)}</b><small>${CATS[c.cat]}</small></div><button class="sbtn danger" data-del="${c.id}">Delete</button></div>`).join('');
+  renderFooter();
+}
+$('eSel').onchange = loadEditFields;
+$('editForm').onsubmit = e => {
+  e.preventDefault(); const id = $('eSel').value, sum = $('eSum').value.trim(), note = $('eNote').value.trim(), c = store.custom.find(x => x.id === id);
+  if (c) { c.summary = sum; c.note = note; } else store.overrides[id] = {summary: sum, note};
+  saveStore(); refreshAll(); toast('Saved to this browser');
+};
+$('eReset').onclick = () => { const id = $('eSel').value; delete store.overrides[id]; saveStore(); refreshAll(); toast('Part reset to default'); };
+$('addForm').onsubmit = e => {
+  e.preventDefault(); store.custom.push({id: 'c_' + uid(), name: $('aName').value.trim(), cat: $('aCat').value, summary: $('aSum').value.trim(), note: $('aNote').value.trim()});
+  saveStore(); $('addForm').reset(); refreshAll(); toast('Custom hardware item added');
+};
+$('customList').onclick = e => { const b = e.target.closest('[data-del]'); if (b) { store.custom = store.custom.filter(c => c.id !== b.dataset.del); if (S.sel === b.dataset.del) S.sel = 'cpu'; saveStore(); refreshAll(); toast('Item deleted'); } };
+$('resetAll').onclick = () => { if (confirm('Clear all saved hardware changes and restore defaults?')) { store = {overrides: {}, custom: []}; saveStore(); if (!item(S.sel)) S.sel = 'cpu'; refreshAll(); toast('Defaults restored'); } };
+
+/* ---------- 10. Judge Hardware Check (mini quiz) ---------- */
+const CLUES = [['Loses all its data when the power turns off', 'ram'], ['Draws images, video and 3D game scenes', 'gpu'], ['Turns wall AC power into DC for every part', 'psu'], ['Stores your files long-term with no moving parts', 'ssd'], ['The “brain” that executes instructions', 'cpu'], ['The main circuit board that connects everything', 'mobo'], ['Moves hot air out of the case', 'cooling']];
+const quiz = {qs: [], i: 0, score: 0, answered: false};
+function startQuiz() { quiz.qs = [...CLUES].sort(() => Math.random() - 0.5).slice(0, 4); quiz.i = 0; quiz.score = 0; quiz.answered = false; renderQuiz(); }
+function renderQuiz() {
+  const box = $('quizBox');
+  if (quiz.i >= quiz.qs.length) {
+    const pct = quiz.score / quiz.qs.length; box.innerHTML = `<h2>Judge Hardware Check</h2><div class="score">${quiz.score} / ${quiz.qs.length}</div><p class="qfb" style="text-align:center">${pct === 1 ? 'Perfect score — hardware master!' : pct >= 0.5 ? 'Nice work! A little more exploring and you will ace it.' : 'Good try! Explore the 3D Lab and try again.'}</p><button class="cta full" id="qAgain">Try Again</button>`; return;
+  }
+  const q = quiz.qs[quiz.i];
+  box.innerHTML = `<h2>Judge Hardware Check</h2><div class="q-top"><span>QUESTION ${quiz.i + 1} / ${quiz.qs.length}</span><span>SCORE ${quiz.score}</span></div><div class="clue">${esc(q[0])}</div><div class="qopts">${PARTS.map(p => `<button class="qopt" data-a="${p.id}">${esc(p.short)}</button>`).join('')}</div><div class="qfb" id="qfb">Which part matches this clue?</div>`;
+}
+$('quizBox').addEventListener('click', e => {
+  if (e.target.id === 'qAgain') return startQuiz();
+  const b = e.target.closest('.qopt'); if (!b || quiz.answered) return; quiz.answered = true;
+  const q = quiz.qs[quiz.i], ok = b.dataset.a === q[1]; if (ok) quiz.score++;
+  b.classList.add(ok ? 'right' : 'wrong'); document.querySelectorAll('.qopt').forEach(x => { x.disabled = true; if (x.dataset.a === q[1]) x.classList.add('right'); });
+  const right = item(q[1]); $('qfb').innerHTML = (ok ? '<b style="color:var(--green)">Correct!</b> ' : '<b style="color:var(--red)">Not quite.</b> ') + esc(right.name) + ' — ' + esc(right.role) + '. <button class="sbtn" id="qNext">' + (quiz.i === quiz.qs.length - 1 ? 'See score' : 'Next question') + '</button>';
+});
+$('quizBox').addEventListener('click', e => { if (e.target.id === 'qNext') { quiz.i++; quiz.answered = false; renderQuiz(); } });
+
+/* ---------- 11. Footer, router, menu, init ---------- */
+function renderFooter() {
+  $('footStatus').innerHTML = `<i></i>3D Engine: ${stage ? (stage.kind === 'three' ? 'Three.js WebGL active' : 'CSS 3D rig active') : 'starting…'}<br><i></i>Saved Changes: ${savedCount()}<br><i></i>Offline Ready: Yes (localStorage + CSS fallback)`;
+}
+function refreshAll() { syncUI(); renderComponents(); renderAdmin(); }
+const VIEWS = ['lab', 'components', 'data-flow', 'admin'];
+function route() {
+  let h = location.hash.slice(1); if (!VIEWS.includes(h)) h = 'lab';
+  VIEWS.forEach(v => $('view-' + v).classList.toggle('active', v === h));
+  document.querySelectorAll('#navLinks a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + h));
+  $('navbar').classList.remove('open'); $('menuBtn').setAttribute('aria-expanded', 'false'); window.scrollTo(0, 0);
+  if (h !== 'data-flow') flowStop();
+}
+window.addEventListener('hashchange', route);
+$('menuBtn').onclick = () => { const o = !$('navbar').classList.contains('open'); $('navbar').classList.toggle('open', o); $('menuBtn').setAttribute('aria-expanded', o); };
+window.addEventListener('resize', () => { if (window.innerWidth > 1180) $('navbar').classList.remove('open'); });
+$('yr').textContent = new Date().getFullYear();
+refreshAll(); renderFlow(); startQuiz(); route();
+createStage(); renderFooter();
+
+</script>
+</body>
+</html>

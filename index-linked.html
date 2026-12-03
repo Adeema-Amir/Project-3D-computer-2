@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Computer Explorer — Hardware Lab</title>
+<!-- Fonts load online when available; system fallbacks keep the app working offline -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<!-- Three.js (optional). If it cannot load, the built-in CSS 3D rig takes over automatically -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="void 0"></script>
+</head>
+<body>
+
+<header class="navbar" id="navbar">
+  <a class="brand" href="#lab">
+    <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+      <path d="M24 3l17 9.5v19L24 41 7 31.5v-19z" fill="#0E1320" stroke="#00E5FF" stroke-width="2"/>
+      <path d="M7 12.5L24 22l17-9.5M24 22v19" fill="none" stroke="#00E5FF" stroke-width="1.5" opacity=".6"/>
+      <rect x="19" y="14" width="10" height="10" rx="2" fill="#00E5FF"/>
+    </svg>
+    <div><b>3D COMPUTER EXPLORER</b><small class="mono">v3.0 // HARDWARE LAB</small></div>
+  </a>
+  <button class="menu-btn" id="menuBtn" aria-label="Toggle menu" aria-expanded="false"><span></span><span></span><span></span></button>
+  <nav class="nav-links" id="navLinks">
+    <a href="#lab">3D Lab</a>
+    <a href="#components">Components</a>
+    <a href="#data-flow">Data Flow</a>
+    <a href="#admin">Admin / Quiz</a>
+  </nav>
+  <div class="nav-right">
+    <button class="tgl" id="navExplode" aria-pressed="false">Explode View</button>
+    <button class="tgl" id="navAuto" aria-pressed="true">Auto-Rotate</button>
+    <a href="#admin" class="pill" id="adminPill">Admin Login</a>
+  </div>
+</header>
+
+<main>
+<!-- ===== 3D LAB ===== -->
+<section class="view active" id="view-lab">
+  <div class="wrap">
+    <div class="hero">
+      <span class="badge-line mono">CLASS 10 SCIENCE EXHIBITION • INTERACTIVE HARDWARE SIMULATION</span>
+      <h1>Inspect Every Component Inside a Modern Computer.</h1>
+      <p>Click any hardware part in the stage — or pick it from the dock — to focus the view, light up its data and power paths, and open its technical inspector.</p>
+    </div>
+    <div class="chips" id="partChips"></div>
+    <div class="lab-grid">
+      <div class="stage-card">
+        <div class="stage" id="stage" aria-label="Interactive 3D computer hardware stage"></div>
+        <div class="tip mono" id="tip" hidden></div>
+        <div class="stage-hud mono" id="hud"></div>
+        <div class="stage-bar">
+          <button class="sbtn" id="bReset">Reset View</button>
+          <button class="sbtn" id="bExplode" aria-pressed="false">Explode Parts</button>
+          <button class="sbtn" id="bAuto" aria-pressed="true">Toggle Auto-Rotate</button>
+          <button class="sbtn" id="bXray" aria-pressed="false">X-Ray / Wireframe</button>
+        </div>
+      </div>
+      <aside class="inspector" id="inspector" aria-live="polite"></aside>
+    </div>
+  </div>
+</section>
+
+<!-- ===== COMPONENTS ===== -->
+<section class="view" id="view-components"><div class="wrap">
+  <h1 class="page-title">Hardware Components</h1>
+  <p class="lead">Browse every part, filter by group, then jump straight into the 3D Lab to inspect it.</p>
+  <div class="comp-tools">
+    <div class="pills" id="compPills"></div>
+    <input type="search" id="compSearch" placeholder="Search parts, e.g. memory, power, brain...">
+  </div>
+  <div class="comp-grid" id="compGrid"></div>
+</div></section>
+
+<!-- ===== DATA FLOW ===== -->
+<section class="view" id="view-data-flow"><div class="wrap">
+  <h1 class="page-title">Data &amp; Boot Flow</h1>
+  <p class="lead">Watch how power and data travel across the motherboard bus when a task runs.</p>
+  <div class="flow-tools">
+    <select id="flowScenario"><option value="app">Opening an App / Game</option><option value="boot">Booting Up the Computer</option></select>
+    <button class="sbtn" id="fPlay">Play</button><button class="sbtn" id="fStep">Step &rarr;</button><button class="sbtn" id="fReset">Reset</button>
+  </div>
+  <div class="flow-card">
+    <div class="flow" id="flow"></div>
+    <div class="bus-label mono">MOTHERBOARD BUS &mdash; PCIe &bull; Memory Bus &bull; NVMe / SATA &bull; Power Rails</div>
+    <div class="flow-info" id="flowInfo"></div>
+  </div>
+</div></section>
+
+<!-- ===== ADMIN / QUIZ ===== -->
+<section class="view" id="view-admin"><div class="wrap">
+  <h1 class="page-title">Admin Editor &amp; Judge Hardware Check</h1>
+  <div class="two">
+    <div class="panel" id="adminBox">
+      <div id="loginView">
+        <h2>Admin Login</h2>
+        <p class="muted">Unlock the hardware editor to change notes and add custom items.</p>
+        <form id="loginForm">
+          <label>Username</label><input id="lUser" autocomplete="username">
+          <label>Password</label><input id="lPass" type="password" autocomplete="current-password">
+          <div class="error" id="lErr"></div>
+          <button class="cta full" type="submit">Login</button>
+        </form>
+        <div class="hint mono">Demo credentials: <b>admin</b> / <b>pc123</b></div>
+      </div>
+      <div id="editView" hidden>
+        <div class="row-between"><h2>Hardware Editor</h2><button class="sbtn" id="logoutBtn">Logout</button></div>
+        <form id="editForm">
+          <label>Part to edit</label><select id="eSel"></select>
+          <label>Summary (plain words)</label><textarea id="eSum" rows="3"></textarea>
+          <label>Highlight note (shown to judges)</label><textarea id="eNote" rows="2" placeholder="e.g. Ask me about the clock speed!"></textarea>
+          <div class="btn-row"><button class="cta" type="submit">Save Changes</button><button type="button" class="sbtn" id="eReset">Reset This Part</button></div>
+        </form>
+        <h3 class="mt">Add Custom Hardware Item</h3>
+        <form id="addForm">
+          <div class="row2"><div><label>Name</label><input id="aName" required placeholder="e.g. Sound Card"></div>
+          <div><label>Group</label><select id="aCat"><option value="compute">Compute &amp; Graphics</option><option value="memory">Memory &amp; Storage</option><option value="power">Power &amp; Chassis</option></select></div></div>
+          <label>Summary</label><textarea id="aSum" rows="2" required></textarea>
+          <label>Highlight note</label><input id="aNote">
+          <button class="cta full" type="submit">Add Item</button>
+        </form>
+        <div id="customList"></div>
+        <button class="sbtn danger mt" id="resetAll">Reset Defaults (clear all saved changes)</button>
+      </div>
+    </div>
+    <div class="panel" id="quizBox"></div>
+  </div>
+</div></section>
+</main>
+
+<footer>
+  <div class="foot-grid">
+    <div><h4>3D Computer Explorer</h4><p>An interactive hardware lab built for the Class 10 Federal Board Science Exhibition.</p></div>
+    <div><h4>Jump To</h4><a href="#lab">3D Lab</a><a href="#components">Components</a><a href="#data-flow">Data Flow</a><a href="#admin">Admin / Quiz</a></div>
+    <div><h4>Hardware Status</h4><p class="mono status" id="footStatus"></p></div>
+  </div>
+  <div class="copy">&copy; <span id="yr"></span> 3D Computer Explorer &bull; Class 10 Science Exhibition</div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="script.js"></script>
+</body>
+</html>
